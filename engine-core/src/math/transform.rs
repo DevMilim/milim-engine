@@ -2,8 +2,6 @@ use std::f32::consts::{PI, TAU};
 
 use crate::math::Vector2;
 
-/// Estado global do pai, guardado no filho no último `apply_parent`.
-/// Serve para converter global -> local nos setters.
 #[derive(Clone, Copy, Debug)]
 struct Frame {
     position: Vector2,
@@ -23,8 +21,6 @@ impl Frame {
     };
 }
 
-/// Ordem de composição: global = pai.posição + R(pai) * (S(pai) * local).
-/// Com escala não uniforme no pai, a rotação global é uma aproximação (soma dos ângulos).
 #[derive(Clone, Copy, Debug)]
 pub struct Transform {
     pub position: Vector2,
@@ -35,7 +31,6 @@ pub struct Transform {
     pub global_rotation: f32,
     pub global_scale: Vector2,
 
-    // cache de sin/cos da rotação global, reaproveitado pelos filhos
     global_cos: f32,
     global_sin: f32,
     parent: Frame,
