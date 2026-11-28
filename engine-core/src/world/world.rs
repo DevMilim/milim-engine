@@ -1,5 +1,5 @@
 use crate::{
-    core::{Context, EngineApi},
+    core::Context,
     object::{Base, EmptyGlobals, GameObjectDispatch},
     plugin::PluginManager,
 };
@@ -27,13 +27,13 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
             is_running: true,
         }
     }
-    pub fn change_scene(&mut self, scene: S, ctx: &mut impl EngineApi) {
+    pub fn change_scene(&mut self, scene: S, ctx: &mut Context) {
         if let Some(mut old) = self.scenes.pop() {
             old.get_dispatch().dispatch_destroy(ctx);
         }
         self.scenes.push(scene);
     }
-    pub fn pop_scene(&mut self, ctx: &mut impl EngineApi) {
+    pub fn pop_scene(&mut self, ctx: &mut Context) {
         if let Some(mut scene) = self.scenes.pop() {
             scene.get_dispatch().dispatch_destroy(ctx);
         }
@@ -41,7 +41,7 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
     pub fn push_scene(&mut self, scene: S) {
         self.scenes.push(scene);
     }
-    pub fn clear_scenes(&mut self, ctx: &mut impl EngineApi) {
+    pub fn clear_scenes(&mut self, ctx: &mut Context) {
         for mut scene in self.scenes.drain(..) {
             scene.get_dispatch().dispatch_destroy(ctx);
         }
@@ -49,7 +49,7 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
     pub fn last_scene(&mut self) -> Option<&mut impl GameObjectDispatch> {
         Some(self.scenes.last_mut()?.get_dispatch())
     }
-    pub fn destroy_pending_top(&mut self, ctx: &mut impl EngineApi) {
+    pub fn destroy_pending_top(&mut self, ctx: &mut Context) {
         if let Some(top) = self.scenes.last_mut() {
             let d = top.get_dispatch();
             if d.is_pending_removal() {

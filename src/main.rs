@@ -20,8 +20,8 @@ impl Main {
 }
 
 impl GameObject for Main {
-    fn update(&mut self, _ctx: &mut impl EngineApi, _delta: f32) {}
-    fn fixed_update(&mut self, ctx: &mut impl EngineApi, delta: f32) {
+    fn update(&mut self, _ctx: &mut Context, _delta: f32) {}
+    fn fixed_update(&mut self, ctx: &mut Context, delta: f32) {
         let input = ctx.require_resource_mut::<Input>();
 
         let speed = 100.0;
@@ -30,7 +30,7 @@ impl GameObject for Main {
             input.get_key_vector(KeyCode::KeyW, KeyCode::KeyS, KeyCode::KeyA, KeyCode::KeyD);
         self.base.transform.position += direction * speed * delta;
     }
-    fn draw(&mut self, ctx: &mut impl EngineApi, _blending: f32) {
+    fn draw(&mut self, ctx: &mut Context, _blending: f32) {
         let render = ctx.require_resource_mut::<RenderQueue>();
         let position = self.global_position();
         render.draw_rect(

@@ -399,7 +399,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 self.base().pending_removal
             }
 
-            fn dispatch_start(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base) {
+            fn dispatch_start(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base) {
                 if self.is_started() || self.base().pending_removal {
                     return;
                 }
@@ -415,35 +415,35 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
             }
 
             #[allow(unused_variables)]
-            fn dispatch_events(&mut self, ctx: &mut impl #p::EngineApi) {
+            fn dispatch_events(&mut self, ctx: &mut #p::Context) {
                 #events_guard
                 #event_dispatch_block
                 #broadcast_read_block
                 #(self.#object_fields.dispatch_events(ctx);)*
             }
 
-            fn dispatch_update(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32) {
+            fn dispatch_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.update(ctx, &mut self.#base_field, delta);)*
                 self.update(ctx, delta);
                 #(self.#object_fields.dispatch_update(ctx, &self.#base_field, delta);)*
             }
 
-            fn dispatch_late_update(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32) {
+            fn dispatch_late_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.late_update(ctx, &mut self.#base_field, delta);)*
                 self.late_update(ctx, delta);
                 #(self.#object_fields.dispatch_late_update(ctx, &self.#base_field, delta);)*
             }
 
-            fn dispatch_fixed_update(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32) {
+            fn dispatch_fixed_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.fixed_update(ctx, &mut self.#base_field, delta);)*
                 self.fixed_update(ctx, delta);
                 #(self.#object_fields.dispatch_fixed_update(ctx, &self.#base_field, delta);)*
             }
 
-            fn dispatch_draw(&mut self, renderer: &mut impl #p::EngineApi, parent_base: &#p::Base, blending: f32) {
+            fn dispatch_draw(&mut self, renderer: &mut #p::Context, parent_base: &#p::Base, blending: f32) {
                 if self.base().pending_removal { return; }
                 #apply_transform
                 self.draw(renderer, blending);
@@ -451,7 +451,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 #(self.#object_fields.dispatch_draw(renderer, &self.#base_field, blending);)*
             }
 
-            fn dispatch_destroy(&mut self, ctx: &mut impl #p::EngineApi) {
+            fn dispatch_destroy(&mut self, ctx: &mut #p::Context) {
                 if self.is_destroyed() {
                     return;
                 }
@@ -559,49 +559,49 @@ fn derive_object_dispatch_enum(
         (
             "dispatch_start",
             include_self_calls.then(|| quote!(self.start(ctx);)),
-            quote!(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base),
+            quote!(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base),
             quote!(),
             quote!(ctx, parent_base),
         ),
         (
             "dispatch_events",
             None,
-            quote!(&mut self, ctx: &mut impl #p::EngineApi),
+            quote!(&mut self, ctx: &mut #p::Context),
             quote!(),
             quote!(ctx),
         ),
         (
             "dispatch_update",
             include_self_calls.then(|| quote!(self.update(ctx, delta);)),
-            quote!(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32),
+            quote!(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32),
             quote!(),
             quote!(ctx, parent_base, delta),
         ),
         (
             "dispatch_late_update",
             include_self_calls.then(|| quote!(self.late_update(ctx, delta);)),
-            quote!(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32),
+            quote!(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32),
             quote!(),
             quote!(ctx, parent_base, delta),
         ),
         (
             "dispatch_fixed_update",
             include_self_calls.then(|| quote!(self.fixed_update(ctx, delta);)),
-            quote!(&mut self, ctx: &mut impl #p::EngineApi, parent_base: &#p::Base, delta: f32),
+            quote!(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32),
             quote!(),
             quote!(ctx, parent_base, delta),
         ),
         (
             "dispatch_draw",
             include_self_calls.then(|| quote!(self.draw(renderer, blending);)),
-            quote!(&mut self, renderer: &mut impl #p::EngineApi, parent_base: &#p::Base, blending: f32),
+            quote!(&mut self, renderer: &mut #p::Context, parent_base: &#p::Base, blending: f32),
             quote!(),
             quote!(renderer, parent_base, blending),
         ),
         (
             "dispatch_destroy",
             include_self_calls.then(|| quote!(self.destroy(ctx);)),
-            quote!(&mut self, ctx: &mut impl #p::EngineApi),
+            quote!(&mut self, ctx: &mut #p::Context),
             quote!(),
             quote!(ctx),
         ),

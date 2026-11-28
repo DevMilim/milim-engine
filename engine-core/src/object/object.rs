@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::{
-    core::EngineApi,
+    core::Context,
     object::{Base, GameObjectBase},
 };
 
@@ -26,26 +26,26 @@ impl Default for Id {
 
 pub trait GameObject: GameObjectBase {
     /// Executado uma vez ao iniciar a cena
-    fn start(&mut self, _ctx: &mut impl EngineApi) {}
+    fn start(&mut self, _ctx: &mut Context) {}
     /// Metodo executado a cada frame do loop
-    fn update(&mut self, _ctx: &mut impl EngineApi, _delta: f32) {}
+    fn update(&mut self, _ctx: &mut Context, _delta: f32) {}
     /// Metodo executado apos todos os updates do GameObject
-    fn late_update(&mut self, _ctx: &mut impl EngineApi, _delta: f32) {}
+    fn late_update(&mut self, _ctx: &mut Context, _delta: f32) {}
     /// Metodo com execução fixa a 60 fps
-    fn fixed_update(&mut self, _ctx: &mut impl EngineApi, _delta: f32) {}
+    fn fixed_update(&mut self, _ctx: &mut Context, _delta: f32) {}
     /// Metodo recomendado para utilizar para desenho quando não quiser utilizar componentes de desenho
-    fn draw(&mut self, _ctx: &mut impl EngineApi, _blending: f32) {}
+    fn draw(&mut self, _ctx: &mut Context, _blending: f32) {}
     /// Metodo chamado quando um GameObject executa o metodo self.queue_free() usado para desalocação de recursos ou configuração ao ser removido da cena
-    fn destroy(&mut self, _ctx: &mut impl EngineApi) {}
+    fn destroy(&mut self, _ctx: &mut Context) {}
 }
 
 pub trait Component {
-    fn start(&mut self, _ctx: &mut impl EngineApi, _base: &mut Base) {}
-    fn update(&mut self, _ctx: &mut impl EngineApi, _base: &mut Base, _delta: f32) {}
-    fn late_update(&mut self, _ctx: &mut impl EngineApi, _base: &mut Base, _delta: f32) {}
-    fn fixed_update(&mut self, _ctx: &mut impl EngineApi, _base: &mut Base, _delta: f32) {}
-    fn draw(&mut self, _renderer: &mut impl EngineApi, _base: &Base, _blending: f32) {}
-    fn destroy(&mut self, _ctx: &mut impl EngineApi, _base: &Base) {}
+    fn start(&mut self, _ctx: &mut Context, _base: &mut Base) {}
+    fn update(&mut self, _ctx: &mut Context, _base: &mut Base, _delta: f32) {}
+    fn late_update(&mut self, _ctx: &mut Context, _base: &mut Base, _delta: f32) {}
+    fn fixed_update(&mut self, _ctx: &mut Context, _base: &mut Base, _delta: f32) {}
+    fn draw(&mut self, _renderer: &mut Context, _base: &Base, _blending: f32) {}
+    fn destroy(&mut self, _ctx: &mut Context, _base: &Base) {}
 }
 
 pub trait IComponent<T: Component> {

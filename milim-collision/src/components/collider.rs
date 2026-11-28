@@ -1,5 +1,5 @@
 use engine_core::{
-    core::EngineApi,
+    core::{Context, CoreApi},
     math::Vector2,
     object::{Base, Component, Id},
 };
@@ -62,7 +62,7 @@ impl Default for Collider {
 }
 
 impl Component for Collider {
-    fn start(&mut self, ctx: &mut impl EngineApi, base: &mut Base) {
+    fn start(&mut self, ctx: &mut Context, base: &mut Base) {
         if self.on_enter.is_some() || self.on_exit.is_some() {
             let key = ColliderKey {
                 key: self.key,
@@ -73,7 +73,7 @@ impl Component for Collider {
         }
     }
 
-    fn fixed_update(&mut self, ctx: &mut impl EngineApi, base: &mut Base, _delta: f32) {
+    fn fixed_update(&mut self, ctx: &mut Context, base: &mut Base, _delta: f32) {
         let key = ColliderKey {
             key: self.key,
             id: base.id,
@@ -122,7 +122,7 @@ impl Component for Collider {
         self.in_world = true;
     }
 
-    fn destroy(&mut self, ctx: &mut impl EngineApi, base: &Base) {
+    fn destroy(&mut self, ctx: &mut Context, base: &Base) {
         let key = ColliderKey {
             key: self.key,
             id: base.id,

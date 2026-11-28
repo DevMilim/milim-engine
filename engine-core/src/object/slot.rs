@@ -1,5 +1,5 @@
 use crate::{
-    core::{EMPTY_BASE, EngineApi},
+    core::{Context, EMPTY_BASE},
     object::{Base, Component, GameObject, GameObjectBase, GameObjectDispatch},
 };
 
@@ -39,11 +39,11 @@ impl<T: GameObject> Slot<T> {
     }
 }
 impl<T: GameObjectDispatch + GameObject> Slot<T> {
-    pub fn replace(&mut self, ctx: &mut impl EngineApi, inner: T) {
+    pub fn replace(&mut self, ctx: &mut Context, inner: T) {
         self.dispatch_destroy(ctx);
         self.inner = Some(inner);
     }
-    pub fn clear(&mut self, ctx: &mut impl EngineApi) {
+    pub fn clear(&mut self, ctx: &mut Context) {
         self.dispatch_destroy(ctx);
         self.inner.take();
     }
@@ -66,32 +66,32 @@ impl<T: GameObjectBase> GameObjectBase for Slot<T> {
 }
 
 impl<T: Component> Component for Slot<T> {
-    fn start(&mut self, ctx: &mut impl EngineApi, base: &mut Base) {
+    fn start(&mut self, ctx: &mut Context, base: &mut Base) {
         if let Some(component) = &mut self.inner {
             component.start(ctx, base);
         }
     }
-    fn update(&mut self, ctx: &mut impl EngineApi, base: &mut Base, delta: f32) {
+    fn update(&mut self, ctx: &mut Context, base: &mut Base, delta: f32) {
         if let Some(component) = &mut self.inner {
             component.update(ctx, base, delta);
         }
     }
-    fn late_update(&mut self, ctx: &mut impl EngineApi, base: &mut Base, delta: f32) {
+    fn late_update(&mut self, ctx: &mut Context, base: &mut Base, delta: f32) {
         if let Some(component) = &mut self.inner {
             component.late_update(ctx, base, delta);
         }
     }
-    fn fixed_update(&mut self, ctx: &mut impl EngineApi, base: &mut Base, delta: f32) {
+    fn fixed_update(&mut self, ctx: &mut Context, base: &mut Base, delta: f32) {
         if let Some(component) = &mut self.inner {
             component.fixed_update(ctx, base, delta);
         }
     }
-    fn draw(&mut self, renderer: &mut impl EngineApi, base: &Base, blending: f32) {
+    fn draw(&mut self, renderer: &mut Context, base: &Base, blending: f32) {
         if let Some(component) = &mut self.inner {
             component.draw(renderer, base, blending);
         }
     }
-    fn destroy(&mut self, ctx: &mut impl EngineApi, base: &Base) {
+    fn destroy(&mut self, ctx: &mut Context, base: &Base) {
         if let Some(component) = &mut self.inner {
             component.destroy(ctx, base);
         }
