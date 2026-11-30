@@ -1,4 +1,7 @@
-use std::any::{Any, TypeId, type_name};
+use std::{
+    any::{Any, TypeId, type_name},
+    marker::PhantomData,
+};
 
 use rustc_hash::FxHashMap;
 
@@ -56,6 +59,16 @@ impl Resources {
             )
         }
     }
+    pub fn require<T: 'static>(&self) -> &T {
+        if let Some(res) = self.get::<T>() {
+            return res;
+        } else {
+            panic!(
+                "Engine Error: Required resource not found: {}",
+                type_name::<T>()
+            )
+        }
+    }
     pub fn require_query_mut<Q: Query>(&mut self) -> Q::Refs<'_> {
         match Q::get_many_mut(self) {
             Some(res) => res,
@@ -87,8 +100,6 @@ impl Resources {
         Q::get_many_mut(self)
     }
 }
-use std::marker::PhantomData;
-
 pub trait Fetch {
     type Item<'a>;
     fn key() -> TypeId;

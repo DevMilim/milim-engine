@@ -19,6 +19,7 @@ pub trait CoreApi {
     fn get_resource<T: 'static>(&self) -> Option<&T>;
     fn get_resource_mut<T: 'static>(&mut self) -> Option<&mut T>;
     fn require_resource_mut<T: 'static>(&mut self) -> &mut T;
+    fn require_resource<T: 'static>(&self) -> &T;
     fn query<Q: Query>(&mut self) -> Option<Q::Refs<'_>>;
     fn query_require<Q: Query>(&mut self) -> Q::Refs<'_>;
     fn remove_resource<T: 'static>(&mut self);

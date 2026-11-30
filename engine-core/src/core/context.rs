@@ -74,6 +74,9 @@ impl<'a> CoreApi for Context<'a> {
     fn require_resource_mut<T: 'static>(&mut self) -> &mut T {
         self.resources.require_mut::<T>()
     }
+    fn require_resource<T: 'static>(&self) -> &T {
+        self.resources.require::<T>()
+    }
 
     fn query<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
         self.resources.query_mut::<Q>()
