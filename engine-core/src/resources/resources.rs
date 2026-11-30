@@ -61,7 +61,7 @@ impl Resources {
             Some(res) => res,
             None => panic!(
                 "Engine Error: Required resource not found: {}",
-                type_name::<Q::Refs<'_>>()
+                type_name::<Q>()
             ),
         }
     }
@@ -87,6 +87,64 @@ impl Resources {
         Q::get_many_mut(self)
     }
 }
+use std::marker::PhantomData;
+
+pub trait Fetch {
+    type Item<'a>;
+    fn key() -> TypeId;
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<Self::Item<'a>>;
+}
+
+impl<'r, T: 'static> Fetch for &'r T {
+    type Item<'a> = &'a T;
+    fn key() -> TypeId {
+        TypeId::of::<T>()
+    }
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<&'a T> {
+        slot?.resource.downcast_ref::<T>()
+    }
+}
+
+impl<'r, T: 'static> Fetch for &'r mut T {
+    type Item<'a> = &'a mut T;
+    fn key() -> TypeId {
+        TypeId::of::<T>()
+    }
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<&'a mut T> {
+        slot?.resource.downcast_mut::<T>()
+    }
+}
+
+impl<'r, T: 'static> Fetch for Option<&'r T> {
+    type Item<'a> = Option<&'a T>;
+    fn key() -> TypeId {
+        TypeId::of::<T>()
+    }
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<Option<&'a T>> {
+        Some(slot.and_then(|s| s.resource.downcast_ref::<T>()))
+    }
+}
+
+impl<'r, T: 'static> Fetch for Option<&'r mut T> {
+    type Item<'a> = Option<&'a mut T>;
+    fn key() -> TypeId {
+        TypeId::of::<T>()
+    }
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<Option<&'a mut T>> {
+        Some(slot.and_then(|s| s.resource.downcast_mut::<T>()))
+    }
+}
+
+pub struct Cloned<T>(PhantomData<T>);
+impl<T: Clone + 'static> Fetch for Cloned<T> {
+    type Item<'a> = T;
+    fn key() -> TypeId {
+        TypeId::of::<T>()
+    }
+    fn fetch<'a>(slot: Option<&'a mut Security>) -> Option<T> {
+        slot?.resource.downcast_ref::<T>().cloned()
+    }
+}
 
 pub trait Query {
     type Refs<'a>;
@@ -94,13 +152,13 @@ pub trait Query {
 }
 
 macro_rules! impl_get_many {
-    ($n:literal; $($T:ident),+) => {
-        impl<$($T: 'static),+> Query for ($($T,)+) {
-            type Refs<'a> = ($(&'a mut $T,)+);
+    ($n:literal; $($F:ident),+) => {
+        impl<$($F: Fetch),+> Query for ($($F,)+) {
+            type Refs<'a> = ($($F::Item<'a>,)+);
 
             #[allow(non_snake_case)]
             fn get_many_mut(res: &mut Resources) -> Option<Self::Refs<'_>> {
-                let ids: [TypeId; $n] = [$(TypeId::of::<$T>()),+];
+                let ids: [TypeId; $n] = [$($F::key()),+];
 
                 for i in 0..$n {
                     for j in (i + 1)..$n {
@@ -110,11 +168,8 @@ macro_rules! impl_get_many {
                     }
                 }
 
-                let [$(Some($T)),+] = res.data.get_disjoint_mut(ids.each_ref()) else {
-                    return None;
-                };
-
-                Some(($($T.resource.downcast_mut::<$T>()?,)+))
+                let [$($F),+] = res.data.get_disjoint_mut(ids.each_ref());
+                Some(($($F::fetch($F)?,)+))
             }
         }
     };

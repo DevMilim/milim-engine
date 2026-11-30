@@ -38,7 +38,7 @@ impl Plugin for PixelsPlugin {
     }
     fn end_draw(&mut self, ctx: &mut engine_core::core::Context, _blending: f32) {
         if let Some(render) = &mut self.render {
-            let (queue, resources) = ctx.require_query_mut::<(RenderQueue, RenderAssets)>();
+            let (queue, resources) = ctx.query_require::<(&mut RenderQueue, &mut RenderAssets)>();
             render.render_auto(queue, resources);
         }
     }

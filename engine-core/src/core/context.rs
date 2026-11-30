@@ -75,10 +75,10 @@ impl<'a> CoreApi for Context<'a> {
         self.resources.require_mut::<T>()
     }
 
-    fn query_resources_mut<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
+    fn query<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
         self.resources.query_mut::<Q>()
     }
-    fn require_query_mut<Q: Query>(&mut self) -> Q::Refs<'_> {
+    fn query_require<Q: Query>(&mut self) -> Q::Refs<'_> {
         self.resources.require_query_mut::<Q>()
     }
 

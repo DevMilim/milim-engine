@@ -20,7 +20,6 @@ impl Main {
 }
 
 impl GameObject for Main {
-    fn update(&mut self, _ctx: &mut Context, _delta: f32) {}
     fn fixed_update(&mut self, ctx: &mut Context, delta: f32) {
         let input = ctx.require_resource_mut::<Input>();
 
