@@ -47,7 +47,7 @@ impl<'a> WorldApi for Context<'a> {
         self.system.live_ids.remove(&id);
     }
 
-    fn clear_live_ids(&mut self, id: Id) {
+    fn clear_live_ids(&mut self) {
         self.system.live_ids.clear();
     }
 }

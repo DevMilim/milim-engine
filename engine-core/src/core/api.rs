@@ -29,7 +29,7 @@ pub trait WorldApi {
     #[doc(hidden)]
     fn start_object(&mut self, id: Id);
     #[doc(hidden)]
-    fn clear_live_ids(&mut self, id: Id);
+    fn clear_live_ids(&mut self);
     #[doc(hidden)]
     fn destroy_object(&mut self, id: Id);
 }

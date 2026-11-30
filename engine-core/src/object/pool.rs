@@ -129,30 +129,30 @@ impl<V> SparseSet<V> {
     }
 }
 
-pub struct Pool<T: GameObject + GameObjectDispatch> {
+pub struct Pool<T: GameObjectDispatch> {
     pub(crate) items: Vec<T>,
 }
 
-impl<T: GameObject + GameObjectDispatch> Default for Pool<T> {
+impl<T: GameObjectDispatch> Default for Pool<T> {
     fn default() -> Self {
         Self { items: Vec::new() }
     }
 }
 
-impl<T: GameObject + GameObjectDispatch> Index<usize> for Pool<T> {
+impl<T: GameObjectDispatch> Index<usize> for Pool<T> {
     type Output = T;
 
     fn index(&self, index: usize) -> &Self::Output {
         &self.items[index]
     }
 }
-impl<T: GameObject + GameObjectDispatch> IndexMut<usize> for Pool<T> {
+impl<T: GameObjectDispatch> IndexMut<usize> for Pool<T> {
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
         &mut self.items[index]
     }
 }
 
-impl<T: GameObject + GameObjectDispatch> Pool<T> {
+impl<T: GameObjectDispatch + GameObjectBase> Pool<T> {
     pub fn spawn(&mut self, object: T) {
         self.items.push(object);
     }
@@ -176,7 +176,7 @@ impl<T: GameObject + GameObjectDispatch> Pool<T> {
 }
 
 impl<T: GameObject + GameObjectDispatch> GameObject for Pool<T> {}
-impl<T: GameObjectBase + GameObject + GameObjectDispatch> GameObjectBase for Pool<T> {
+impl<T: GameObjectBase + GameObjectDispatch> GameObjectBase for Pool<T> {
     fn base(&self) -> &Base {
         &EMPTY_BASE
     }

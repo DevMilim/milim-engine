@@ -1,6 +1,6 @@
 use crate::{
     core::{Context, EMPTY_BASE},
-    object::{Base, Component, GameObject, GameObjectBase, GameObjectDispatch},
+    object::{Base, Component, GameObject, GameObjectBase, GameObjectDispatch, Phase},
 };
 
 pub struct Slot<T> {
@@ -40,11 +40,11 @@ impl<T: GameObject> Slot<T> {
 }
 impl<T: GameObjectDispatch + GameObject> Slot<T> {
     pub fn replace(&mut self, ctx: &mut Context, inner: T) {
-        self.dispatch_destroy(ctx);
+        self.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         self.inner = Some(inner);
     }
     pub fn clear(&mut self, ctx: &mut Context) {
-        self.dispatch_destroy(ctx);
+        self.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         self.inner.take();
     }
 }

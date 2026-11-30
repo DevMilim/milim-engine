@@ -1,10 +1,10 @@
 use std::any::Any;
 
 use crate::{
-    core::{AppBuilder, Base, Context, CoreSystems, Runner},
+    core::{AppBuilder, Base, Context, CoreSystems, EMPTY_BASE, Runner},
     events::EventManager,
     math::Vector2,
-    object::{EmptyGlobals, GameObjectDispatch},
+    object::{EmptyGlobals, GameObjectDispatch, Phase},
     plugin::{Plugin, PluginManager},
     resources::{Query, Resources},
     world::{Scene, WorldState},
@@ -169,10 +169,10 @@ impl<S: Scene + 'static, P: GameObjectDispatch> App<S, P> {
             ctx.event.mark_dispatched();
 
             if let Some(global) = &mut world.global {
-                global.dispatch_events(ctx);
+                global.dispatch(ctx, &EMPTY_BASE, Phase::Events);
             }
             if let Some(scene) = world.last_scene() {
-                scene.dispatch_events(ctx);
+                scene.dispatch(ctx, &EMPTY_BASE, Phase::Events);
             }
 
             ctx.event.prune_dead(&ctx.system.live_ids);
@@ -187,7 +187,7 @@ impl<S: Scene + 'static, P: GameObjectDispatch> App<S, P> {
         self.world.clear_scenes(&mut ctx);
         ctx.event.end_frame();
         if let Some(g) = &mut self.world.global {
-            g.dispatch_destroy(&mut ctx);
+            g.dispatch(&mut ctx, &EMPTY_BASE, Phase::Destroy);
         }
         for p in self.plugins.iter_mut().rev() {
             p.shutdown(&mut ctx);

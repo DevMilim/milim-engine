@@ -1,6 +1,6 @@
 use crate::{
-    core::Context,
-    object::{Base, EmptyGlobals, GameObjectDispatch},
+    core::{Context, EMPTY_BASE},
+    object::{Base, EmptyGlobals, GameObjectBase, GameObjectDispatch, Phase},
     plugin::PluginManager,
 };
 
@@ -8,7 +8,7 @@ pub const FIXED_DT: f32 = 1.0 / 60.0;
 pub const MAX_DELTA: f32 = 0.25;
 
 pub trait Scene {
-    fn get_dispatch(&mut self) -> &mut impl GameObjectDispatch;
+    fn get_dispatch(&mut self) -> &mut (impl GameObjectDispatch + GameObjectBase);
 }
 
 pub struct WorldState<S: Scene, P: GameObjectDispatch = EmptyGlobals> {
@@ -29,13 +29,16 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
     }
     pub fn change_scene(&mut self, scene: S, ctx: &mut Context) {
         if let Some(mut old) = self.scenes.pop() {
-            old.get_dispatch().dispatch_destroy(ctx);
+            old.get_dispatch()
+                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
         self.scenes.push(scene);
     }
     pub fn pop_scene(&mut self, ctx: &mut Context) {
         if let Some(mut scene) = self.scenes.pop() {
-            scene.get_dispatch().dispatch_destroy(ctx);
+            scene
+                .get_dispatch()
+                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
     }
     pub fn push_scene(&mut self, scene: S) {
@@ -43,7 +46,9 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
     }
     pub fn clear_scenes(&mut self, ctx: &mut Context) {
         for mut scene in self.scenes.drain(..) {
-            scene.get_dispatch().dispatch_destroy(ctx);
+            scene
+                .get_dispatch()
+                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
     }
     pub fn last_scene(&mut self) -> Option<&mut impl GameObjectDispatch> {
@@ -53,7 +58,7 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
         if let Some(top) = self.scenes.last_mut() {
             let d = top.get_dispatch();
             if d.is_pending_removal() {
-                d.dispatch_destroy(ctx);
+                d.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
             }
         }
     }
@@ -95,9 +100,9 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
                 plugin.pre_fixed_update(ctx, FIXED_DT);
             }
             if let Some(global) = &mut self.global {
-                global.dispatch_fixed_update(ctx, base, FIXED_DT);
+                global.dispatch(ctx, base, Phase::FixedUpdate(FIXED_DT));
             }
-            object.dispatch_fixed_update(ctx, base, FIXED_DT);
+            object.dispatch(ctx, base, Phase::FixedUpdate(FIXED_DT));
             for plugin in plugins.iter_mut().rev() {
                 plugin.post_fixed_update(ctx, FIXED_DT);
             }
@@ -113,9 +118,9 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
             plugin.pre_update(ctx, delta_time);
         }
         if let Some(global) = &mut self.global {
-            global.dispatch_update(ctx, base, delta_time);
+            global.dispatch(ctx, base, Phase::Update(delta_time));
         }
-        object.dispatch_update(ctx, base, delta_time);
+        object.dispatch(ctx, base, Phase::Update(delta_time));
         for plugin in plugins.iter_mut().rev() {
             plugin.post_update(ctx, delta_time);
         }
@@ -124,9 +129,9 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
             plugin.pre_late_update(ctx, delta_time);
         }
         if let Some(global) = &mut self.global {
-            global.dispatch_late_update(ctx, base, delta_time);
+            global.dispatch(ctx, base, Phase::LateUpdate(delta_time));
         }
-        object.dispatch_late_update(ctx, base, delta_time);
+        object.dispatch(ctx, base, Phase::LateUpdate(delta_time));
         for plugin in plugins.iter_mut().rev() {
             plugin.post_late_update(ctx, delta_time);
         }
@@ -149,9 +154,11 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
             plugin.begin_draw(ctx, blending);
         }
         if let Some(global) = &mut self.global {
-            global.dispatch_draw(ctx, base, blending);
+            global.dispatch(ctx, base, Phase::Draw(blending));
         }
-        object.get_dispatch().dispatch_draw(ctx, base, blending);
+        object
+            .get_dispatch()
+            .dispatch(ctx, base, Phase::Draw(blending));
         for plugin in plugins.iter_mut() {
             plugin.end_draw(ctx, blending);
         }

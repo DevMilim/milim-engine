@@ -1,6 +1,6 @@
 use crate::{
     math::{Transform, Vector2},
-    object::Id,
+    object::{Id, LifeState},
 };
 
 #[derive(Clone)]
@@ -8,10 +8,10 @@ pub struct Base {
     pub id: Id,
     pub parent: Option<Id>,
     pub transform: Transform,
-    pub pending_removal: bool,
     pub top_level: bool,
-    is_started: bool,
-    destroyed: bool,
+    /// Substitui `pending_removal`, `is_started` e `destroyed`.
+    /// Só o engine muda isso (via `queue_free` e `lifecycle`).
+    life: LifeState,
 }
 
 impl Base {
@@ -20,11 +20,18 @@ impl Base {
             id: Id::new(),
             parent: None,
             transform: Transform::new(position.x, position.y),
-            pending_removal: false,
             top_level: false,
-            is_started: false,
-            destroyed: false,
+            life: LifeState::Created,
         }
+    }
+
+    pub fn life(&self) -> LifeState {
+        self.life
+    }
+
+    /// Usado por `lifecycle` para as transições (`finish_start`, `begin_destroy`).
+    pub(crate) fn life_mut(&mut self) -> &mut LifeState {
+        &mut self.life
     }
 }
 
@@ -54,25 +61,23 @@ pub trait GameObjectBase {
         self.base().parent
     }
 
+    fn life(&self) -> LifeState {
+        self.base().life()
+    }
     fn is_started(&self) -> bool {
-        self.base().is_started
+        self.life().is_started()
     }
     fn is_destroyed(&self) -> bool {
-        self.base().destroyed
+        self.life().is_destroyed()
     }
-    fn mark_as_started(&mut self) {
-        self.base_mut().is_started = true
+    fn is_pending_removal(&self) -> bool {
+        !self.life().is_alive()
     }
-    fn mark_as_destroyed(&mut self) {
-        let b = self.base_mut();
-        b.destroyed = true;
-        b.pending_removal = true;
+    fn queue_free(&mut self) {
+        self.base_mut().life_mut().queue_free()
     }
     fn top_level(&mut self) {
         self.base_mut().top_level = true
-    }
-    fn queue_free(&mut self) {
-        self.base_mut().pending_removal = true
     }
 
     fn position(&self) -> Vector2 {

@@ -1,273 +1,68 @@
 use crate::{
-    core::{Context, EMPTY_BASE},
-    object::{Base, GameObject, GameObjectBase, Pool, Slot},
+    core::Context,
+    object::{Base, GameObjectBase, Phase, Pool, Slot},
 };
 
 pub trait GameObjectDispatch {
-    fn is_pending_removal(&self) -> bool {
-        false
-    }
-    fn dispatch_start(&mut self, ctx: &mut Context, base: &Base);
-    fn dispatch_update(&mut self, ctx: &mut Context, base: &Base, delta: f32);
-    fn dispatch_late_update(&mut self, ctx: &mut Context, base: &Base, delta: f32);
-    fn dispatch_fixed_update(&mut self, ctx: &mut Context, base: &Base, delta: f32);
-    fn dispatch_events(&mut self, ctx: &mut Context);
-    fn dispatch_draw(&mut self, ctx: &mut Context, base: &Base, blending: f32);
-    fn dispatch_destroy(&mut self, ctx: &mut Context);
+    fn dispatch(&mut self, ctx: &mut Context, parent: &Base, phase: Phase);
 }
-
-impl<T: GameObjectDispatch + GameObject> GameObjectDispatch for Pool<T> {
-    fn dispatch_start(&mut self, ctx: &mut Context, base: &Base) {
-        self.items.retain_mut(|obj| {
-            obj.dispatch_start(ctx, base);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                return false;
+impl<T: GameObjectDispatch + GameObjectBase> GameObjectDispatch for Pool<T> {
+    fn dispatch(&mut self, ctx: &mut Context, parent: &Base, phase: Phase) {
+        match phase {
+            Phase::Start | Phase::Update(_) | Phase::LateUpdate(_) | Phase::FixedUpdate(_) => {
+                self.items.retain_mut(|obj| {
+                    obj.dispatch(ctx, parent, phase);
+                    if obj.is_pending_removal() {
+                        obj.dispatch(ctx, parent, Phase::Destroy);
+                        return false;
+                    }
+                    true
+                });
             }
-            true
-        });
-    }
-
-    fn dispatch_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        self.items.retain_mut(|obj| {
-            obj.dispatch_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                return false;
+            Phase::Draw(_) | Phase::Events | Phase::Destroy => {
+                for obj in self.iter_mut() {
+                    obj.dispatch(ctx, parent, phase);
+                }
             }
-            true
-        });
-    }
-
-    fn dispatch_late_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        self.items.retain_mut(|obj| {
-            obj.dispatch_late_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                return false;
-            }
-            true
-        });
-    }
-
-    fn dispatch_fixed_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        self.items.retain_mut(|obj| {
-            obj.dispatch_fixed_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                return false;
-            }
-            true
-        });
-    }
-
-    fn dispatch_draw(&mut self, ctx: &mut Context, base: &Base, blending: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_draw(ctx, base, blending);
         }
     }
-
-    fn dispatch_destroy(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_destroy(ctx);
-        }
-    }
-
-    fn dispatch_events(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_events(ctx);
+}
+impl<T: GameObjectDispatch + GameObjectBase> GameObjectDispatch for Slot<T> {
+    fn dispatch(&mut self, ctx: &mut Context, parent: &Base, phase: Phase) {
+        match phase {
+            Phase::Start | Phase::Update(_) | Phase::LateUpdate(_) | Phase::FixedUpdate(_) => {
+                let Some(obj) = self.inner.as_mut() else {
+                    return;
+                };
+                obj.dispatch(ctx, parent, phase);
+                if obj.is_pending_removal() {
+                    obj.dispatch(ctx, parent, Phase::Destroy);
+                    self.inner = None;
+                }
+            }
+            Phase::Draw(_) | Phase::Events => {
+                if let Some(obj) = self.inner.as_mut() {
+                    obj.dispatch(ctx, parent, phase);
+                }
+            }
+            Phase::Destroy => {
+                if let Some(mut obj) = self.inner.take() {
+                    obj.dispatch(ctx, parent, phase);
+                }
+            }
         }
     }
 }
 
-impl<T: GameObjectDispatch + GameObject, const N: usize> GameObjectDispatch for [T; N] {
-    fn dispatch_start(&mut self, ctx: &mut Context, base: &Base) {
-        for obj in self.iter_mut() {
-            obj.dispatch_start(ctx, base);
-        }
-    }
-
-    fn dispatch_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_late_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_late_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_fixed_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_fixed_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_draw(&mut self, ctx: &mut Context, base: &Base, blending: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_draw(ctx, base, blending);
-        }
-    }
-
-    fn dispatch_destroy(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_destroy(ctx);
-        }
-    }
-
-    fn dispatch_events(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_events(ctx);
-        }
-    }
-}
-impl<T: GameObjectDispatch + GameObject, const N: usize> GameObject for [T; N] {}
-
-impl<T: GameObjectDispatch + GameObject, const N: usize> GameObjectBase for [T; N] {
-    fn base(&self) -> &Base {
-        &EMPTY_BASE
-    }
-
-    fn base_mut(&mut self) -> &mut Base {
-        panic!("Tentativa invalida de acessar base_mut em um Vec<GameObject>")
-    }
-}
-impl<T: GameObjectDispatch + GameObject> GameObjectDispatch for [T] {
-    fn dispatch_start(&mut self, ctx: &mut Context, base: &Base) {
-        for obj in self.iter_mut() {
-            obj.dispatch_start(ctx, base);
-        }
-    }
-
-    fn dispatch_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_late_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_late_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_fixed_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_fixed_update(ctx, base, delta);
-        }
-    }
-
-    fn dispatch_draw(&mut self, ctx: &mut Context, base: &Base, blending: f32) {
-        for obj in self.iter_mut() {
-            obj.dispatch_draw(ctx, base, blending);
-        }
-    }
-
-    fn dispatch_destroy(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_destroy(ctx);
-        }
-    }
-
-    fn dispatch_events(&mut self, ctx: &mut Context) {
-        for obj in self.iter_mut() {
-            obj.dispatch_events(ctx);
-        }
-    }
-}
-impl<T: GameObjectDispatch + GameObject> GameObject for [T] {}
-
-impl<T: GameObjectDispatch + GameObject> GameObjectBase for [T] {
-    fn base(&self) -> &Base {
-        &EMPTY_BASE
-    }
-
-    fn base_mut(&mut self) -> &mut Base {
-        panic!("Tentativa invalida de acessar base_mut em um Vec<GameObject>")
-    }
-}
-
-impl<T: GameObjectDispatch + GameObject> GameObjectDispatch for Slot<T> {
-    fn is_pending_removal(&self) -> bool {
-        match &self.inner {
-            Some(obj) => obj.is_pending_removal(),
-            None => false,
-        }
-    }
-    fn dispatch_start(&mut self, ctx: &mut Context, base: &Base) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_start(ctx, base);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                self.inner.take();
-            }
-        }
-    }
-
-    fn dispatch_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                self.inner.take();
-            }
-        }
-    }
-
-    fn dispatch_late_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_late_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                self.inner.take();
-            }
-        }
-    }
-
-    fn dispatch_fixed_update(&mut self, ctx: &mut Context, base: &Base, delta: f32) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_fixed_update(ctx, base, delta);
-            if obj.is_pending_removal() {
-                obj.dispatch_destroy(ctx);
-                self.inner.take();
-            }
-        }
-    }
-
-    fn dispatch_draw(&mut self, ctx: &mut Context, base: &Base, blending: f32) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_draw(ctx, base, blending);
-        }
-    }
-
-    fn dispatch_destroy(&mut self, ctx: &mut Context) {
-        if let Some(mut obj) = self.inner.take() {
-            obj.dispatch_destroy(ctx);
-        }
-    }
-
-    fn dispatch_events(&mut self, ctx: &mut Context) {
-        if let Some(obj) = self.inner.as_mut() {
-            obj.dispatch_events(ctx);
-        }
+impl<T: GameObjectBase> Slot<T> {
+    pub fn is_pending_removal(&self) -> bool {
+        self.inner
+            .as_ref()
+            .is_some_and(|obj| obj.is_pending_removal())
     }
 }
 pub struct EmptyGlobals;
 
 impl GameObjectDispatch for EmptyGlobals {
-    fn dispatch_start(&mut self, _ctx: &mut Context, _base: &Base) {}
-
-    fn dispatch_update(&mut self, _ctx: &mut Context, _base: &Base, _delta: f32) {}
-
-    fn dispatch_late_update(&mut self, _ctx: &mut Context, _base: &Base, _delta: f32) {}
-
-    fn dispatch_fixed_update(&mut self, _ctx: &mut Context, _base: &Base, _delta: f32) {}
-
-    fn dispatch_events(&mut self, _ctx: &mut Context) {}
-
-    fn dispatch_draw(&mut self, _ctx: &mut Context, _base: &Base, _blending: f32) {}
-
-    fn dispatch_destroy(&mut self, _ctx: &mut Context) {}
+    fn dispatch(&mut self, _ctx: &mut Context, _parent: &Base, _phase: Phase) {}
 }
