@@ -24,14 +24,20 @@ impl<'a> AppBuilder<'a> {
     pub fn get_resource<T: 'static>(&self) -> Option<&T> {
         self.resources.get::<T>()
     }
+    #[track_caller]
     pub fn require_resource_mut<T: 'static>(&mut self) -> &mut T {
         self.resources.require_mut::<T>()
     }
-
-    pub fn query_resources_mut<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
+    #[track_caller]
+    pub fn require_resource<T: 'static>(&self) -> &T {
+        self.resources.require::<T>()
+    }
+    #[track_caller]
+    pub fn query<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
         self.resources.query_mut::<Q>()
     }
-    pub fn require_query_mut<Q: Query>(&mut self) -> Q::Refs<'_> {
+    #[track_caller]
+    pub fn query_require<Q: Query>(&mut self) -> Q::Refs<'_> {
         self.resources.require_query_mut::<Q>()
     }
 

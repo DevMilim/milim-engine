@@ -71,9 +71,11 @@ impl<'a> CoreApi for Context<'a> {
     fn get_resource<T: 'static>(&self) -> Option<&T> {
         self.resources.get::<T>()
     }
+    #[track_caller]
     fn require_resource_mut<T: 'static>(&mut self) -> &mut T {
         self.resources.require_mut::<T>()
     }
+    #[track_caller]
     fn require_resource<T: 'static>(&self) -> &T {
         self.resources.require::<T>()
     }
@@ -81,6 +83,7 @@ impl<'a> CoreApi for Context<'a> {
     fn query<Q: Query>(&mut self) -> Option<Q::Refs<'_>> {
         self.resources.query_mut::<Q>()
     }
+    #[track_caller]
     fn query_require<Q: Query>(&mut self) -> Q::Refs<'_> {
         self.resources.require_query_mut::<Q>()
     }

@@ -49,6 +49,7 @@ impl Resources {
             .get_mut(&TypeId::of::<T>())
             .and_then(|boxed| boxed.resource.downcast_mut())
     }
+    #[track_caller]
     pub fn require_mut<T: 'static>(&mut self) -> &mut T {
         if let Some(res) = self.get_mut::<T>() {
             return res;
@@ -59,6 +60,7 @@ impl Resources {
             )
         }
     }
+    #[track_caller]
     pub fn require<T: 'static>(&self) -> &T {
         if let Some(res) = self.get::<T>() {
             return res;
@@ -69,6 +71,7 @@ impl Resources {
             )
         }
     }
+    #[track_caller]
     pub fn require_query_mut<Q: Query>(&mut self) -> Q::Refs<'_> {
         match Q::get_many_mut(self) {
             Some(res) => res,

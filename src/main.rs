@@ -21,7 +21,7 @@ impl Main {
 
 impl GameObject for Main {
     fn fixed_update(&mut self, ctx: &mut Context, delta: f32) {
-        let input = ctx.require_resource_mut::<Input>();
+        let (input, n) = ctx.query_require::<(&Input, &u32)>();
 
         let speed = 100.0;
 
