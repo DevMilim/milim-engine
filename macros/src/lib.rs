@@ -15,7 +15,7 @@ fn get_crate_name() -> proc_macro2::TokenStream {
 }
 
 #[derive(Debug)]
-enum Role { Base, Component(Option<Path>), Object }
+enum Role { Base, Component(Option<Path>), Child }
 
 #[derive(Debug)]
 struct GameField { ident: Option<Ident>, ty: Type, role: Option<Role> }
@@ -33,13 +33,13 @@ impl FromField for GameField {
                     _ => None,
                 };
                 Role::Component(interface)
-            } else if attr.path().is_ident("object") {
-                Role::Object
+            } else if attr.path().is_ident("child") {
+                Role::Child
             } else { continue };
 
             if role.replace(new).is_some() {
                 return Err(darling::Error::custom(
-                    "um campo so pode ter um dos atributos: #[base], #[component] ou #[object]",
+                    "um campo so pode ter um dos atributos: #[base], #[component] ou #[child]",
                 ).with_span(field));
             }
         }
@@ -262,7 +262,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
 
     let mut base_field = None;
     let mut component_fields = Vec::new();
-    let mut object_fields = Vec::new();
+    let mut child_fields = Vec::new();
     let mut bounds = Vec::new();
     let mut pending_component_impls = Vec::new();
     let mut seen_interfaces = std::collections::HashSet::new();
@@ -305,8 +305,8 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 }
             }
 
-            Some(Role::Object) => {
-                object_fields.push(ident.clone());
+            Some(Role::Child) => {
+                child_fields.push(ident.clone());
                 bounds.push(quote! { #ty: #p::GameObject + #p::GameObjectDispatch });
             }
 
@@ -410,7 +410,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 #register_subscriptions
                 #(self.#component_fields.start(ctx, &mut self.#base_field);)*
                 self.start(ctx);
-                #(self.#object_fields.dispatch_start(ctx, &self.#base_field);)*
+                #(self.#child_fields.dispatch_start(ctx, &self.#base_field);)*
                 self.mark_as_started();
             }
 
@@ -419,28 +419,28 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 #events_guard
                 #event_dispatch_block
                 #broadcast_read_block
-                #(self.#object_fields.dispatch_events(ctx);)*
+                #(self.#child_fields.dispatch_events(ctx);)*
             }
 
             fn dispatch_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.update(ctx, &mut self.#base_field, delta);)*
                 self.update(ctx, delta);
-                #(self.#object_fields.dispatch_update(ctx, &self.#base_field, delta);)*
+                #(self.#child_fields.dispatch_update(ctx, &self.#base_field, delta);)*
             }
 
             fn dispatch_late_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.late_update(ctx, &mut self.#base_field, delta);)*
                 self.late_update(ctx, delta);
-                #(self.#object_fields.dispatch_late_update(ctx, &self.#base_field, delta);)*
+                #(self.#child_fields.dispatch_late_update(ctx, &self.#base_field, delta);)*
             }
 
             fn dispatch_fixed_update(&mut self, ctx: &mut #p::Context, parent_base: &#p::Base, delta: f32) {
                 #ensure_started
                 #(self.#component_fields.fixed_update(ctx, &mut self.#base_field, delta);)*
                 self.fixed_update(ctx, delta);
-                #(self.#object_fields.dispatch_fixed_update(ctx, &self.#base_field, delta);)*
+                #(self.#child_fields.dispatch_fixed_update(ctx, &self.#base_field, delta);)*
             }
 
             fn dispatch_draw(&mut self, renderer: &mut #p::Context, parent_base: &#p::Base, blending: f32) {
@@ -448,7 +448,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 #apply_transform
                 self.draw(renderer, blending);
                 #(self.#component_fields.draw(renderer, &self.#base_field, blending);)*
-                #(self.#object_fields.dispatch_draw(renderer, &self.#base_field, blending);)*
+                #(self.#child_fields.dispatch_draw(renderer, &self.#base_field, blending);)*
             }
 
             fn dispatch_destroy(&mut self, ctx: &mut #p::Context) {
@@ -459,7 +459,7 @@ pub fn scene_tree(input: TokenStream) -> TokenStream {
                 if !self.is_started() {
                     return;
                 }
-                #(self.#object_fields.dispatch_destroy(ctx);)*
+                #(self.#child_fields.dispatch_destroy(ctx);)*
                 self.destroy(ctx);
                 #(self.#component_fields.destroy(ctx, &self.#base_field);)*
                 #unregister_subscriptions

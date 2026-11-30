@@ -46,6 +46,10 @@ impl<'a> WorldApi for Context<'a> {
         self.event.forget(id);
         self.system.live_ids.remove(&id);
     }
+
+    fn clear_live_ids(&mut self, id: Id) {
+        self.system.live_ids.clear();
+    }
 }
 impl<'a> CoreApi for Context<'a> {
     fn register_service<T: 'static>(&mut self, id: Id) {
