@@ -1,20 +1,20 @@
 use crate::{
     core::{Context, EMPTY_BASE},
-    object::{Base, EmptyGlobals, GameObject, GameObjectDispatch, Phase},
+    object::{Base, GameObject, Phase},
     plugin::PluginManager,
 };
 
 pub const FIXED_DT: f32 = 1.0 / 60.0;
 pub const MAX_DELTA: f32 = 0.25;
 
-pub struct WorldState<P: GameObjectDispatch = EmptyGlobals> {
+pub struct WorldState {
     pub scenes: Vec<Box<dyn GameObject>>,
-    pub global: Option<P>,
+    pub global: Option<Box<dyn GameObject>>,
     pub accumulator: f32,
     pub is_running: bool,
 }
 
-impl<P: GameObjectDispatch> WorldState<P> {
+impl WorldState {
     pub fn new(root_scene: impl GameObject) -> Self {
         Self {
             scenes: vec![Box::new(root_scene)],

@@ -1,8 +1,6 @@
-use crate::{core::App, object::GameObjectDispatch};
+use crate::core::App;
 
 pub trait Runner {
     type Err;
-    fn run<P>(self, app: App<P>) -> Result<(), Self::Err>
-    where
-        P: GameObjectDispatch;
+    fn run(self, app: App) -> Result<(), Self::Err>;
 }

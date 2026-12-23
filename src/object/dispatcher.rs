@@ -61,8 +61,3 @@ impl<T: GameObjectBase> Slot<T> {
             .is_some_and(|obj| obj.is_pending_removal())
     }
 }
-pub struct EmptyGlobals;
-
-impl GameObjectDispatch for EmptyGlobals {
-    fn dispatch(&mut self, _ctx: &mut Context, _parent: &Base, _phase: Phase) {}
-}

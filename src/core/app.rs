@@ -1,7 +1,7 @@
 use crate::{
     core::{AppBuilder, Base, Context, CoreSystems, EMPTY_BASE, Runner},
     events::EventManager,
-    object::{EmptyGlobals, GameObject, GameObjectDispatch, Phase},
+    object::{GameObject, Phase},
     plugin::{Plugin, PluginManager},
     resources::{Query, Resources},
     world::WorldState,
@@ -14,10 +14,10 @@ pub enum AppCommands {
     PopScene,
 }
 
-pub struct App<P: GameObjectDispatch = EmptyGlobals> {
+pub struct App {
     pub systems: CoreSystems,
     pub events: EventManager,
-    pub world: WorldState<P>,
+    pub world: WorldState,
     pub resources: Resources,
 
     pub base: Base,
@@ -26,7 +26,7 @@ pub struct App<P: GameObjectDispatch = EmptyGlobals> {
     pub plugins: PluginManager,
 }
 
-impl<P: GameObjectDispatch> App<P> {
+impl App {
     pub fn new<T: GameObject>(root_scene: T) -> Self {
         Self {
             systems: CoreSystems::default(),
@@ -40,8 +40,8 @@ impl<P: GameObjectDispatch> App<P> {
         }
     }
 
-    pub fn with_globals(mut self, global: P) -> Self {
-        self.world.global = Some(global);
+    pub fn with_globals<T: GameObject>(mut self, global: T) -> Self {
+        self.world.global = Some(Box::new(global));
         self
     }
     pub fn add_plugin<T: Plugin>(&mut self, mut plugin: T) -> &mut Self {
@@ -145,7 +145,7 @@ impl<P: GameObjectDispatch> App<P> {
         Self::flush_events(&mut ctx, &mut self.world);
         self.world.is_running
     }
-    fn flush_events(ctx: &mut Context, world: &mut WorldState<P>) {
+    fn flush_events(ctx: &mut Context, world: &mut WorldState) {
         const MAX_EVENT_ROUNDS: u32 = 10;
 
         for round in 0..MAX_EVENT_ROUNDS {

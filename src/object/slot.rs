@@ -97,5 +97,3 @@ impl<T: Component> Component for Slot<T> {
         }
     }
 }
-
-impl<T: GameObject> GameObject for Slot<T> {}
