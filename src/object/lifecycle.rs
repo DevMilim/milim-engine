@@ -112,8 +112,8 @@ pub trait Visit: GameObject + GameObjectBase + Sized {
                 if !prepare(self, ctx, parent) {
                     return;
                 }
-                self.each_component(ctx, phase);
                 phase.run_hook(self, ctx);
+                self.each_component(ctx, phase);
                 self.each_child(ctx, phase);
             }
 
@@ -157,8 +157,8 @@ fn start<T: Visit>(obj: &mut T, ctx: &mut Context, parent: &Base) {
         ctx.register_subscriptions(id, &types);
     }
 
-    obj.each_component(ctx, Phase::Start);
     Phase::Start.run_hook(obj, ctx);
+    obj.each_component(ctx, Phase::Start);
     obj.each_child(ctx, Phase::Start);
 
     obj.base_mut().life_mut().finish_start();

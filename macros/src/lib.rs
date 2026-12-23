@@ -35,11 +35,6 @@ pub fn derive_game_object(input: TokenStream) -> TokenStream {
     run(input, expand_object::expand)
 }
 
-#[proc_macro_derive(Scene)]
-pub fn derive_scene(input: TokenStream) -> TokenStream {
-    run(input, expand_enum::expand_scene)
-}
-
 #[proc_macro_derive(ObjectEnum)]
 pub fn derive_object_enum(input: TokenStream) -> TokenStream {
     run(input, expand_enum::expand_object_enum)

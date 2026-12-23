@@ -174,9 +174,15 @@ impl Transform {
         };
         self.recompute_global();
     }
-
+    pub fn translate(&mut self, d: Vector2) {
+        let p = &mut self.position;
+        p.x += d.x;
+        p.y += d.y;
+        self.recompute_global();
+    }
     pub fn rotate(&mut self, delta: f32) {
         self.rotation = wrap_angle(self.rotation + delta);
+        self.recompute_global();
     }
 
     pub fn to_global(&self, p: Vector2) -> Vector2 {

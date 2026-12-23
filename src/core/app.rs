@@ -137,7 +137,6 @@ impl<P: GameObjectDispatch> App<P> {
         if self.world.scenes.is_empty() {
             self.world.quit();
         }
-        Self::flush_events(&mut ctx, &mut self.world);
         ctx.event.end_frame();
         if self.world.is_running {
             self.world
@@ -146,6 +145,7 @@ impl<P: GameObjectDispatch> App<P> {
         for plugin in self.plugins.iter_mut() {
             plugin.end_frame(&mut ctx);
         }
+        Self::flush_events(&mut ctx, &mut self.world);
         self.world.is_running
     }
     fn flush_events(ctx: &mut Context, world: &mut WorldState<P>) {

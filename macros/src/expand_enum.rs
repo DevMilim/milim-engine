@@ -16,24 +16,6 @@ pub fn expand_object_enum(input: DeriveInput) -> syn::Result<TokenStream> {
     Ok(impl_forwarding(&input, &variants, &paths::prelude()))
 }
 
-pub fn expand_scene(input: DeriveInput) -> syn::Result<TokenStream> {
-    let p = paths::prelude();
-    let variants = parse_variants(&input)?;
-    let forwarding = impl_forwarding(&input, &variants, &p);
-
-    let name = &input.ident;
-    let (ig, tg, wc) = input.generics.split_for_impl();
-    Ok(quote! {
-        #forwarding
-
-        impl #ig #p::Scene for #name #tg #wc {
-            fn get_dispatch(&mut self) -> &mut (impl #p::GameObjectDispatch + #p::GameObjectBase) {
-                self
-            }
-        }
-    })
-}
-
 fn parse_variants(input: &DeriveInput) -> syn::Result<Vec<Variant<'_>>> {
     let syn::Data::Enum(data) = &input.data else {
         return Err(Error::new_spanned(

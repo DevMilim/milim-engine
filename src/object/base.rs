@@ -29,7 +29,6 @@ impl Base {
         self.life
     }
 
-    /// Usado por `lifecycle` para as transições (`finish_start`, `begin_destroy`).
     pub(crate) fn life_mut(&mut self) -> &mut LifeState {
         &mut self.life
     }
@@ -120,9 +119,7 @@ pub trait GameObjectBase {
     }
 
     fn translate(&mut self, d: Vector2) {
-        let p = &mut self.base_mut().transform.position;
-        p.x += d.x;
-        p.y += d.y;
+        self.base_mut().transform.translate(d);
     }
     fn rotate(&mut self, delta: f32) {
         self.base_mut().transform.rotate(delta)

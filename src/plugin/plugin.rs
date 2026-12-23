@@ -61,9 +61,12 @@ impl PluginManager {
         self.plugins.iter_mut()
     }
     pub fn remove(&mut self, index: usize) -> Box<dyn Plugin> {
-        self.plugins.remove(index)
+        let plugin = self.plugins.remove(index);
+        self.registered.remove(&plugin.type_id());
+        plugin
     }
     pub fn insert(&mut self, index: usize, plugin: Box<dyn Plugin>) {
+        self.registered.insert(plugin.type_id());
         self.plugins.insert(index, plugin)
     }
     pub fn len(&self) -> usize {
