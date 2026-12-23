@@ -1,8 +1,10 @@
+use std::any::Any;
+
 use uuid::Uuid;
 
 use crate::{
     core::Context,
-    object::{Base, GameObjectBase},
+    object::{Base, GameObjectBase, GameObjectDispatch},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -24,7 +26,7 @@ impl Default for Id {
     }
 }
 
-pub trait GameObject: GameObjectBase {
+pub trait GameObject: GameObjectBase + GameObjectDispatch + Any {
     /// Executado uma vez ao iniciar a cena
     fn start(&mut self, _ctx: &mut Context) {}
     /// Metodo executado a cada frame do loop

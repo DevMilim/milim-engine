@@ -5,9 +5,8 @@ use std::{
 
 use crate::{
     events::GlobalEvent,
-    object::{GameObject, Id},
+    object::{GameObject, GameObjectDispatch, Id},
     resources::Query,
-    world::Scene,
 };
 
 pub trait EngineApi: CoreApi + WorldApi + SceneApi + EventApi {}
@@ -58,8 +57,8 @@ pub trait EventApi {
     fn recycle_broadcast_buffer(&mut self, buf: Vec<Arc<dyn Any + Send + Sync + 'static>>);
 }
 pub trait SceneApi {
-    fn push_scene<T: Scene + 'static>(&mut self, scene: T);
-    fn change_scene<T: Scene + 'static>(&mut self, scene: T);
+    fn push_scene<T: GameObject + GameObjectDispatch + 'static>(&mut self, scene: T);
+    fn change_scene<T: GameObject + GameObjectDispatch + 'static>(&mut self, scene: T);
     fn pop_scene(&mut self);
     fn clear_scene(&mut self);
 }

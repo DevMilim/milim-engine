@@ -1,62 +1,53 @@
 use crate::{
     core::{Context, EMPTY_BASE},
-    object::{Base, EmptyGlobals, GameObjectBase, GameObjectDispatch, Phase},
+    object::{Base, EmptyGlobals, GameObject, GameObjectDispatch, Phase},
     plugin::PluginManager,
 };
 
 pub const FIXED_DT: f32 = 1.0 / 60.0;
 pub const MAX_DELTA: f32 = 0.25;
 
-pub trait Scene {
-    fn get_dispatch(&mut self) -> &mut (impl GameObjectDispatch + GameObjectBase);
-}
-
-pub struct WorldState<S: Scene, P: GameObjectDispatch = EmptyGlobals> {
-    pub scenes: Vec<S>,
+pub struct WorldState<P: GameObjectDispatch = EmptyGlobals> {
+    pub scenes: Vec<Box<dyn GameObject>>,
     pub global: Option<P>,
     pub accumulator: f32,
     pub is_running: bool,
 }
 
-impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
-    pub fn new(root_scene: S) -> Self {
+impl<P: GameObjectDispatch> WorldState<P> {
+    pub fn new(root_scene: impl GameObject) -> Self {
         Self {
-            scenes: vec![root_scene],
+            scenes: vec![Box::new(root_scene)],
             accumulator: 0.0,
             global: None,
             is_running: true,
         }
     }
-    pub fn change_scene(&mut self, scene: S, ctx: &mut Context) {
+    pub fn change_scene(&mut self, scene: Box<dyn GameObject>, ctx: &mut Context) {
         if let Some(mut old) = self.scenes.pop() {
-            old.get_dispatch()
-                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
+            old.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
         self.scenes.push(scene);
     }
     pub fn pop_scene(&mut self, ctx: &mut Context) {
         if let Some(mut scene) = self.scenes.pop() {
-            scene
-                .get_dispatch()
-                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
+            scene.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
     }
-    pub fn push_scene(&mut self, scene: S) {
+    pub fn push_scene(&mut self, scene: Box<dyn GameObject>) {
         self.scenes.push(scene);
     }
     pub fn clear_scenes(&mut self, ctx: &mut Context) {
         for mut scene in self.scenes.drain(..) {
-            scene
-                .get_dispatch()
-                .dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
+            scene.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
         }
     }
-    pub fn last_scene(&mut self) -> Option<&mut impl GameObjectDispatch> {
-        Some(self.scenes.last_mut()?.get_dispatch())
+    pub fn last_scene(&mut self) -> Option<&mut Box<dyn GameObject>> {
+        Some(self.scenes.last_mut()?)
     }
     pub fn destroy_pending_top(&mut self, ctx: &mut Context) {
         if let Some(top) = self.scenes.last_mut() {
-            let d = top.get_dispatch();
+            let d = top;
             if d.is_pending_removal() {
                 d.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
             }
@@ -67,7 +58,7 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
         while self
             .scenes
             .last_mut()
-            .is_some_and(|s| s.get_dispatch().is_pending_removal())
+            .is_some_and(|s| s.is_pending_removal())
         {
             self.scenes.pop();
         }
@@ -90,7 +81,6 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
             return 0.0;
         };
 
-        let object = object.get_dispatch();
         const MAX_FIXED_STEPS: u32 = 5;
         let mut steps = 0;
         while self.accumulator >= FIXED_DT && steps < MAX_FIXED_STEPS {
@@ -156,9 +146,7 @@ impl<S: Scene, P: GameObjectDispatch> WorldState<S, P> {
         if let Some(global) = &mut self.global {
             global.dispatch(ctx, base, Phase::Draw(blending));
         }
-        object
-            .get_dispatch()
-            .dispatch(ctx, base, Phase::Draw(blending));
+        object.dispatch(ctx, base, Phase::Draw(blending));
         for plugin in plugins.iter_mut() {
             plugin.end_draw(ctx, blending);
         }

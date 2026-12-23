@@ -1,9 +1,8 @@
-use crate::{core::App, object::GameObjectDispatch, world::Scene};
+use crate::{core::App, object::GameObjectDispatch};
 
 pub trait Runner {
     type Err;
-    fn run<S, P>(self, app: App<S, P>) -> Result<(), Self::Err>
+    fn run<P>(self, app: App<P>) -> Result<(), Self::Err>
     where
-        S: Scene + 'static,
         P: GameObjectDispatch;
 }

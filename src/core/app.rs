@@ -1,27 +1,24 @@
-use std::any::Any;
-
 use crate::{
     core::{AppBuilder, Base, Context, CoreSystems, EMPTY_BASE, Runner},
     events::EventManager,
     math::Vector2,
-    object::{EmptyGlobals, GameObjectDispatch, Phase},
+    object::{EmptyGlobals, GameObject, GameObjectDispatch, Phase},
     plugin::{Plugin, PluginManager},
     resources::{Query, Resources},
-    world::{Scene, WorldState},
+    world::WorldState,
 };
 
-#[derive(Debug)]
 pub enum AppCommands {
-    ChangeScene(Box<dyn Any>),
-    PushScene(Box<dyn Any>),
+    ChangeScene(Box<dyn GameObject>),
+    PushScene(Box<dyn GameObject>),
     ClearScenes,
     PopScene,
 }
 
-pub struct App<S: Scene + 'static, P: GameObjectDispatch = EmptyGlobals> {
+pub struct App<P: GameObjectDispatch = EmptyGlobals> {
     pub systems: CoreSystems,
     pub events: EventManager,
-    pub world: WorldState<S, P>,
+    pub world: WorldState<P>,
     pub resources: Resources,
 
     pub base: Base,
@@ -31,8 +28,8 @@ pub struct App<S: Scene + 'static, P: GameObjectDispatch = EmptyGlobals> {
     pub plugins: PluginManager,
 }
 
-impl<S: Scene + 'static, P: GameObjectDispatch> App<S, P> {
-    pub fn new(root_scene: S) -> Self {
+impl<P: GameObjectDispatch> App<P> {
+    pub fn new<T: GameObject>(root_scene: T) -> Self {
         Self {
             systems: CoreSystems::default(),
             events: EventManager::default(),
@@ -123,18 +120,10 @@ impl<S: Scene + 'static, P: GameObjectDispatch> App<S, P> {
         while let Some(cmd) = ctx.event.aplication_commands.pop_front() {
             match cmd {
                 AppCommands::ChangeScene(scene) => {
-                    if let Ok(scene) = scene.downcast::<S>() {
-                        self.world.change_scene(*scene, &mut ctx);
-                    } else {
-                        debug_assert!(false, "AppCommands com tipo de cena errado")
-                    }
+                    self.world.change_scene(scene, &mut ctx);
                 }
                 AppCommands::PushScene(scene) => {
-                    if let Ok(scene) = scene.downcast::<S>() {
-                        self.world.push_scene(*scene);
-                    } else {
-                        debug_assert!(false, "AppCommands com tipo de cena errado")
-                    }
+                    self.world.push_scene(scene);
                 }
                 AppCommands::PopScene => {
                     self.world.pop_scene(&mut ctx);
@@ -159,7 +148,7 @@ impl<S: Scene + 'static, P: GameObjectDispatch> App<S, P> {
         }
         self.world.is_running
     }
-    fn flush_events(ctx: &mut Context, world: &mut WorldState<S, P>) {
+    fn flush_events(ctx: &mut Context, world: &mut WorldState<P>) {
         const MAX_EVENT_ROUNDS: u32 = 10;
 
         for round in 0..MAX_EVENT_ROUNDS {
