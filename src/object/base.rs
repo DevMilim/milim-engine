@@ -51,6 +51,15 @@ impl GameObjectBase for Base {
 }
 
 pub trait GameObjectBase {
+    fn duplicate(&self) -> Base {
+        Base {
+            id: Id::new(),
+            parent: None,
+            transform: self.base().transform,
+            top_level: self.base().top_level,
+            life: LifeState::Created,
+        }
+    }
     fn base(&self) -> &Base;
     fn base_mut(&mut self) -> &mut Base;
 
@@ -91,23 +100,23 @@ pub trait GameObjectBase {
         self.base().transform.scale
     }
     fn global_position(&self) -> Vector2 {
-        self.base().transform.global_position
+        self.base().transform.get_global_position()
     }
     fn global_rotation(&self) -> f32 {
-        self.base().transform.global_rotation
+        self.base().transform.get_global_rotation()
     }
     fn global_scale(&self) -> Vector2 {
-        self.base().transform.global_scale
+        self.base().transform.get_global_scale()
     }
 
     fn set_position(&mut self, p: Vector2) {
-        self.base_mut().transform.position = p
+        self.base_mut().transform.set_position(p);
     }
     fn set_rotation(&mut self, r: f32) {
-        self.base_mut().transform.rotation = r
+        self.base_mut().transform.set_rotation(r);
     }
     fn set_scale(&mut self, s: Vector2) {
-        self.base_mut().transform.scale = s
+        self.base_mut().transform.set_scale(s);
     }
 
     fn translate(&mut self, d: Vector2) {

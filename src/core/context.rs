@@ -44,6 +44,9 @@ impl<'a> WorldApi for Context<'a> {
     fn destroy_object(&mut self, id: Id) {
         self.event.forget(id);
         self.system.live_ids.remove(&id);
+        self.system
+            .service_register
+            .retain(|_, service_id| *service_id != id);
     }
 
     fn clear_live_ids(&mut self) {

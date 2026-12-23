@@ -118,7 +118,7 @@ pub trait Visit: GameObject + GameObjectBase + Sized {
             }
 
             Phase::Draw(_) => {
-                if !self.base().life().is_alive() {
+                if !self.base().life().is_started() {
                     return;
                 }
                 apply_transform(self, parent);

@@ -45,22 +45,15 @@ impl<P: GameObjectDispatch> WorldState<P> {
     pub fn last_scene(&mut self) -> Option<&mut Box<dyn GameObject>> {
         Some(self.scenes.last_mut()?)
     }
-    pub fn destroy_pending_top(&mut self, ctx: &mut Context) {
-        if let Some(top) = self.scenes.last_mut() {
-            let d = top;
-            if d.is_pending_removal() {
-                d.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
-            }
-        }
-    }
-
-    pub fn reap_top(&mut self) {
+    pub fn reap_top(&mut self, ctx: &mut Context) {
         while self
             .scenes
-            .last_mut()
-            .is_some_and(|s| s.is_pending_removal())
+            .last()
+            .is_some_and(|scene| scene.is_pending_removal())
         {
-            self.scenes.pop();
+            if let Some(mut scene) = self.scenes.pop() {
+                scene.dispatch(ctx, &EMPTY_BASE, Phase::Destroy);
+            }
         }
     }
 
@@ -101,7 +94,7 @@ impl<P: GameObjectDispatch> WorldState<P> {
             ctx.is_fixed_update = false;
         }
         if self.accumulator >= FIXED_DT {
-            self.accumulator = 0.0;
+            self.accumulator %= FIXED_DT;
         }
 
         for plugin in plugins.iter_mut() {

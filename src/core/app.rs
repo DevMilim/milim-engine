@@ -115,7 +115,7 @@ impl<P: GameObjectDispatch> App<P> {
 
         Self::flush_events(&mut ctx, &mut self.world);
 
-        self.world.destroy_pending_top(&mut ctx);
+        self.world.reap_top(&mut ctx);
 
         while let Some(cmd) = ctx.event.aplication_commands.pop_front() {
             match cmd {
@@ -133,7 +133,7 @@ impl<P: GameObjectDispatch> App<P> {
                 }
             }
         }
-        self.world.reap_top();
+        self.world.reap_top(&mut ctx);
         if self.world.scenes.is_empty() {
             self.world.quit();
         }

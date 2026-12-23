@@ -27,9 +27,9 @@ pub struct Transform {
     pub rotation: f32,
     pub scale: Vector2,
 
-    pub global_position: Vector2,
-    pub global_rotation: f32,
-    pub global_scale: Vector2,
+    global_position: Vector2,
+    global_rotation: f32,
+    global_scale: Vector2,
 
     global_cos: f32,
     global_sin: f32,
@@ -70,6 +70,44 @@ impl Transform {
             global_position: p,
             ..Self::EMPTY
         }
+    }
+    pub fn set_position(&mut self, position: Vector2) {
+        self.position = position;
+        self.recompute_global();
+    }
+
+    pub fn set_rotation(&mut self, rotation: f32) {
+        self.rotation = wrap_angle(rotation);
+        self.recompute_global();
+    }
+
+    pub fn set_scale(&mut self, scale: Vector2) {
+        self.scale = scale;
+        self.recompute_global();
+    }
+
+    pub fn get_position(&mut self) -> Vector2 {
+        self.position
+    }
+
+    pub fn get_rotation(&mut self) -> f32 {
+        self.rotation
+    }
+
+    pub fn get_scale(&mut self) -> Vector2 {
+        self.scale
+    }
+
+    pub fn get_global_position(&self) -> Vector2 {
+        self.global_position
+    }
+
+    pub fn get_global_rotation(&self) -> f32 {
+        self.global_rotation
+    }
+
+    pub fn get_global_scale(&self) -> Vector2 {
+        self.global_scale
     }
 
     pub fn apply_parent(&mut self, parent: &Transform, inherit: bool) {
