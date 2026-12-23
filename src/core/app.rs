@@ -1,7 +1,6 @@
 use crate::{
     core::{AppBuilder, Base, Context, CoreSystems, EMPTY_BASE, Runner},
     events::EventManager,
-    math::Vector2,
     object::{EmptyGlobals, GameObject, GameObjectDispatch, Phase},
     plugin::{Plugin, PluginManager},
     resources::{Query, Resources},
@@ -22,7 +21,6 @@ pub struct App<P: GameObjectDispatch = EmptyGlobals> {
     pub resources: Resources,
 
     pub base: Base,
-    pub camera_position: Vector2,
     pub update_frame_count: u64,
     pub fixed_frame_count: u64,
     pub plugins: PluginManager,
@@ -36,7 +34,6 @@ impl<P: GameObjectDispatch> App<P> {
             world: WorldState::new(root_scene),
             resources: Resources::new(),
             base: Base::default(),
-            camera_position: Vector2::new(0.0, 0.0),
             update_frame_count: 0,
             fixed_frame_count: 0,
             plugins: PluginManager::new(),
