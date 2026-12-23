@@ -1,57 +1,54 @@
+use std::hash::Hash;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::{core::Handle, object::Id};
 
 /// Utilizado para armazenar assets em cache
 #[derive(Debug)]
-pub struct AssetCache<T> {
-    assets: FxHashMap<usize, T>,
-    path_map: FxHashMap<String, usize>,
+pub struct SharedCache<K: Eq + Hash + Clone, V> {
+    values: FxHashMap<usize, V>,
+    key_to_id: FxHashMap<K, usize>,
+    id_to_key: FxHashMap<usize, K>,
+    owners: FxHashMap<usize, FxHashSet<Id>>,
     next_id: usize,
-    asset_users: FxHashMap<usize, FxHashSet<Id>>,
-    id_to_path: FxHashMap<usize, String>,
 
-    object_assets: FxHashMap<Id, FxHashSet<usize>>,
+    owner_values: FxHashMap<Id, FxHashSet<usize>>,
 }
 
-impl<T> AssetCache<T> {
+impl<K: Eq + Hash + Clone, V> SharedCache<K, V> {
     pub fn new() -> Self {
         Self {
-            assets: FxHashMap::default(),
-            path_map: FxHashMap::default(),
+            values: FxHashMap::default(),
+            key_to_id: FxHashMap::default(),
             next_id: 0,
-            asset_users: FxHashMap::default(),
-            id_to_path: FxHashMap::default(),
-            object_assets: FxHashMap::default(),
+            owners: FxHashMap::default(),
+            id_to_key: FxHashMap::default(),
+            owner_values: FxHashMap::default(),
         }
     }
-    /// Retorna um id para uso
     fn current_id(&mut self) -> usize {
         let id = self.next_id;
         self.next_id += 1;
         id
     }
-    /// Obtem o id de um asset pelo seu caminho
-    pub fn get_id(&self, path: &str) -> Option<usize> {
-        self.path_map.get(path).copied()
+    pub fn get_id(&self, key: &K) -> Option<usize> {
+        self.key_to_id.get(key).copied()
     }
-    /// Retorna um asset usando handler
-    pub fn get(&self, id: Handle<T>) -> Option<&T> {
-        self.assets.get(&id.id)
+    pub fn get(&self, id: Handle<V>) -> Option<&V> {
+        self.values.get(&id.id)
     }
-    /// Obtem um asset mutavel
-    pub fn get_mut(&mut self, id: Handle<T>) -> Option<&mut T> {
-        self.assets.get_mut(&id.id)
+    pub fn get_mut(&mut self, id: Handle<V>) -> Option<&mut V> {
+        self.values.get_mut(&id.id)
     }
-    /// insere um asset
-    pub fn insert(&mut self, game_object_id: Id, path: &str, asset: T) -> Handle<T> {
-        if let Some(asset_id) = self.path_map.get(path).copied() {
-            self.asset_users
+    pub fn insert(&mut self, game_object_id: Id, key: K, value: V) -> Handle<V> {
+        if let Some(asset_id) = self.key_to_id.get(&key).copied() {
+            self.owners
                 .entry(asset_id)
                 .or_default()
                 .insert(game_object_id);
 
-            self.object_assets
+            self.owner_values
                 .entry(game_object_id)
                 .or_default()
                 .insert(asset_id);
@@ -59,41 +56,41 @@ impl<T> AssetCache<T> {
         }
         let asset_id = self.current_id();
 
-        self.assets.insert(asset_id, asset);
-        self.path_map.insert(path.to_string(), asset_id);
-        self.id_to_path.insert(asset_id, path.to_string());
+        self.values.insert(asset_id, value);
+        self.key_to_id.insert(key.clone(), asset_id);
+        self.id_to_key.insert(asset_id, key);
 
-        self.asset_users
+        self.owners
             .entry(asset_id)
             .or_default()
             .insert(game_object_id);
 
-        self.object_assets
+        self.owner_values
             .entry(game_object_id)
             .or_default()
             .insert(asset_id);
         Handle::new(asset_id)
     }
     pub fn clear(&mut self) {
-        self.assets.clear();
-        self.path_map.clear();
-        self.object_assets.clear();
-        self.asset_users.clear();
-        self.id_to_path.clear();
+        self.values.clear();
+        self.key_to_id.clear();
+        self.owner_values.clear();
+        self.owners.clear();
+        self.id_to_key.clear();
     }
-    pub fn remove(&mut self, game_object_id: Id, asset_id: Handle<T>) {
+    pub fn remove(&mut self, game_object_id: Id, asset_id: Handle<V>) {
         let id = asset_id.id;
 
         let mut object_empty = false;
-        if let Some(assets) = self.object_assets.get_mut(&game_object_id) {
+        if let Some(assets) = self.owner_values.get_mut(&game_object_id) {
             assets.remove(&id);
             object_empty = assets.is_empty();
         }
         if object_empty {
-            self.object_assets.remove(&game_object_id);
+            self.owner_values.remove(&game_object_id);
         }
 
-        let should_remove = if let Some(users) = self.asset_users.get_mut(&id) {
+        let should_remove = if let Some(users) = self.owners.get_mut(&id) {
             users.remove(&game_object_id);
             users.is_empty()
         } else {
@@ -101,17 +98,17 @@ impl<T> AssetCache<T> {
         };
 
         if should_remove {
-            self.asset_users.remove(&id);
-            self.assets.remove(&id);
-            if let Some(path) = self.id_to_path.remove(&id) {
-                self.path_map.remove(&path);
+            self.owners.remove(&id);
+            self.values.remove(&id);
+            if let Some(path) = self.id_to_key.remove(&id) {
+                self.key_to_id.remove(&path);
             }
         }
     }
-    pub fn remove_game_object(&mut self, game_object: Id) {
-        if let Some(assets) = self.object_assets.remove(&game_object) {
+    pub fn remove_owner(&mut self, game_object: Id) {
+        if let Some(assets) = self.owner_values.remove(&game_object) {
             for asset_id in assets {
-                let should_remove = if let Some(users) = self.asset_users.get_mut(&asset_id) {
+                let should_remove = if let Some(users) = self.owners.get_mut(&asset_id) {
                     users.remove(&game_object);
                     users.is_empty()
                 } else {
@@ -119,10 +116,10 @@ impl<T> AssetCache<T> {
                 };
 
                 if should_remove {
-                    self.asset_users.remove(&asset_id);
-                    self.assets.remove(&asset_id);
-                    if let Some(path) = self.id_to_path.remove(&asset_id) {
-                        self.path_map.remove(&path);
+                    self.owners.remove(&asset_id);
+                    self.values.remove(&asset_id);
+                    if let Some(path) = self.id_to_key.remove(&asset_id) {
+                        self.key_to_id.remove(&path);
                     }
                 }
             }
@@ -130,7 +127,7 @@ impl<T> AssetCache<T> {
     }
 }
 
-impl<T> Default for AssetCache<T> {
+impl<K: Eq + Hash + Clone, V> Default for SharedCache<K, V> {
     fn default() -> Self {
         Self::new()
     }
